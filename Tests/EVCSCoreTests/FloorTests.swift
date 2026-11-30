@@ -29,4 +29,16 @@ import Testing
     @Test func noScreensLeavesPointAlone() {
         #expect(Floor.clamp(feet: CGPoint(x: 7, y: 8), screens: []) == CGPoint(x: 7, y: 8))
     }
+
+    @Test func exitAvoidsEdgeSharedWithAnotherScreen() {
+        // On the second screen, near its left edge, which touches the main screen: leave to the right.
+        #expect(Floor.exitDirection(feet: CGPoint(x: 1500, y: 100), screens: [main, second]) == 1)
+        // On the main screen, near its right edge, which touches the second screen: leave to the left.
+        #expect(Floor.exitDirection(feet: CGPoint(x: 1400, y: 0), screens: [main, second]) == -1)
+    }
+
+    @Test func exitPicksNearerOpenEdge() {
+        #expect(Floor.exitDirection(feet: CGPoint(x: 100, y: 0), screens: [main]) == -1)
+        #expect(Floor.exitDirection(feet: CGPoint(x: 1300, y: 0), screens: [main]) == 1)
+    }
 }

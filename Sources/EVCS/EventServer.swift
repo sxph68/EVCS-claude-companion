@@ -63,30 +63,41 @@ final class EventServer: @unchecked Sendable {
 
     // MARK: - Connections
 
+    /// Per-connection state: one growing buffer (no copying per chunk) and whether 100 Continue was sent.
+    private final class Pending: @unchecked Sendable {  // only touched on `queue`
+        var buffer = Data()
+        var sentContinue = false
+    }
+
     private func accept(_ conn: NWConnection) {
         conn.start(queue: queue)
         // Never hold a half-sent request forever.
         queue.asyncAfter(deadline: .now() + 10) { [weak conn] in conn?.cancel() }
-        receive(conn, buffer: Data())
+        receive(conn, Pending())
     }
 
-    private func receive(_ conn: NWConnection, buffer: Data) {
+    private func receive(_ conn: NWConnection, _ state: Pending) {
         conn.receive(minimumIncompleteLength: 1, maximumLength: 1 << 20) { [weak self] chunk, _, isComplete, error in
             guard let self else { return }
-            var buffer = buffer
-            if let chunk { buffer.append(chunk) }
-            switch HTTPRequestParser.parse(buffer) {
-            case .incomplete:
+            if let chunk { state.buffer.append(chunk) }
+            switch HTTPRequestParser.parse(state.buffer) {
+            case .incomplete, .needsContinue:
                 if isComplete || error != nil {
                     conn.cancel()
-                } else {
-                    self.receive(conn, buffer: buffer)
+                    return
                 }
+                // curl waits for this before sending bodies over 1 MB; without it the hook's 1 s limit runs out.
+                if HTTPRequestParser.parse(state.buffer) == .needsContinue, !state.sentContinue {
+                    state.sentContinue = true
+                    conn.send(content: Data("HTTP/1.1 100 Continue\r\n\r\n".utf8), completion: .idempotent)
+                }
+                self.receive(conn, state)
             case .invalid:
                 self.reply(conn, "400 Bad Request")
             case .tooLarge:
                 self.reply(conn, "413 Content Too Large")
             case .request(let method, let path, let body):
+                state.buffer = Data()
                 guard method == "POST", path == "/event" else {
                     self.reply(conn, "404 Not Found")
                     return

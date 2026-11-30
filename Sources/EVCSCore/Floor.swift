@@ -16,6 +16,25 @@ public enum Floor {
         return CGPoint(x: x, y: target.minY)
     }
 
+    /// Which way a leaving robot should walk: toward the nearer screen edge that has no other screen beyond it.
+    /// Returns -1 (left) or 1 (right).
+    public static func exitDirection(feet: CGPoint, screens: [CGRect]) -> Double {
+        guard let s = screen(containing: feet, in: screens) ?? nearest(to: feet, in: screens) else { return -1 }
+        func open(_ edgeX: CGFloat, _ outward: CGFloat) -> Bool {
+            !screens.contains { other in
+                other != s && other.minY < s.maxY && other.maxY > s.minY
+                    && other.minX <= edgeX + outward && other.maxX >= edgeX + outward
+            }
+        }
+        let leftOpen = open(s.minX, -1), rightOpen = open(s.maxX, 1)
+        let nearerLeft = feet.x - s.minX <= s.maxX - feet.x
+        switch (leftOpen, rightOpen) {
+        case (true, false): return -1
+        case (false, true): return 1
+        default: return nearerLeft ? -1 : 1
+        }
+    }
+
     private static func nearest(to p: CGPoint, in screens: [CGRect]) -> CGRect? {
         screens.min { distance(p, $0) < distance(p, $1) }
     }

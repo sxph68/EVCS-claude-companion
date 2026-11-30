@@ -45,4 +45,20 @@ import Testing
         let junk = String(repeating: "X-Pad: aaaaaaaaaaaaaaaa\r\n", count: 5000)
         #expect(HTTPRequestParser.parse(req("POST /event HTTP/1.1\r\n" + junk)) == .tooLarge)
     }
+
+    @Test func expectContinueAsksForBody() {
+        let head = "POST /event HTTP/1.1\r\nContent-Length: 2000000\r\nExpect: 100-continue\r\n\r\n"
+        #expect(HTTPRequestParser.parse(req(head)) == .needsContinue)
+        #expect(HTTPRequestParser.parse(req(head + "partial")) == .needsContinue)
+    }
+
+    @Test func expectContinueCompleteBodyIsRequest() {
+        let head = "POST /event HTTP/1.1\r\nContent-Length: 2\r\nexpect: 100-Continue\r\n\r\n"
+        #expect(HTTPRequestParser.parse(req(head + "{}")) == .request(method: "POST", path: "/event", body: Data("{}".utf8)))
+    }
+
+    @Test func expectContinueOverLimitIsTooLarge() {
+        let n = HTTPRequestParser.maxBody + 1
+        #expect(HTTPRequestParser.parse(req("POST /event HTTP/1.1\r\nContent-Length: \(n)\r\nExpect: 100-continue\r\n\r\n")) == .tooLarge)
+    }
 }

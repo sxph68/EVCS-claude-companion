@@ -18,7 +18,7 @@ final class RobotController {
         case falling(velocity: Double)
         case landing(start: Date)
         case dragging(offset: CGPoint)
-        case leaving(direction: Double, completion: () -> Void)
+        case leaving(direction: Double, exitX: CGFloat, completion: () -> Void)
     }
 
     private var motion: Motion
@@ -35,6 +35,8 @@ final class RobotController {
     private var lastFrame: RobotFrame?
     private var quadCache: [RobotPose: [Quad]] = [:]
     private var pathCache: [RobotPose: CGPath] = [:]
+    private var spriteCache: [RobotPose: CGImage] = [:]
+    private var spriteScale: CGFloat = 0
 
     init(sessionId: String?, body: RGB, startX: CGFloat, dropIn: Bool) {
         self.sessionId = sessionId
@@ -75,15 +77,18 @@ final class RobotController {
     func beginLeaving(completion: @escaping () -> Void) {
         if case .leaving = motion { return }
         statusUntil = nil
+        let screens = NSScreen.screens.map(\.visibleFrame)
         let screen = currentScreen()
-        let dir: Double = feet.x - screen.minX < screen.maxX - feet.x ? -1 : 1
+        let dir = Floor.exitDirection(feet: feet, screens: screens)
+        // Walk until the whole robot is past that edge of the screen it started on.
+        let exitX = dir < 0 ? screen.minX - 70 : screen.maxX + 70
         if case .dragging = motion { panel.ignoresMouseEvents = true }
-        motion = .leaving(direction: dir, completion: completion)
+        motion = .leaving(direction: dir, exitX: exitX, completion: completion)
     }
 
     /// Skips the walk-off animation of a robot that is already leaving.
     func beginLeavingNow() {
-        guard case .leaving(_, let completion) = motion else { return }
+        guard case .leaving(_, _, let completion) = motion else { return }
         motion = .walking
         completion()
     }
@@ -132,11 +137,10 @@ final class RobotController {
             frame = Choreography.landFrame(progress: progress, body: body)
             if progress >= 1 { motion = .walking }
 
-        case .leaving(let dir, let completion):
+        case .leaving(let dir, let exitX, let completion):
             frame = Choreography.leaveFrame(t: t, body: body)
             feet.x += frame.walkSpeed * dt * dir
-            if !screens.contains(where: { $0.insetBy(dx: -150, dy: 0).contains(CGPoint(x: feet.x, y: $0.midY)) })
-                || isPastEdge(dir: dir, screens: screens) {
+            if dir < 0 ? feet.x <= exitX : feet.x >= exitX {
                 panel.place(feet: feet)
                 motion = .walking
                 completion()
@@ -177,11 +181,6 @@ final class RobotController {
         feet.y = screen.minY
     }
 
-    private func isPastEdge(dir: Double, screens: [CGRect]) -> Bool {
-        let screen = currentScreen()
-        return dir < 0 ? feet.x < screen.minX - 70 : feet.x > screen.maxX + 70
-    }
-
     private func currentScreen() -> CGRect {
         let screens = NSScreen.screens.map(\.visibleFrame)
         return Floor.screen(containing: CGPoint(x: feet.x, y: max(feet.y, 1)), in: screens)
@@ -192,10 +191,10 @@ final class RobotController {
     private func render(_ frame: RobotFrame, onFloor: Bool, now: Date) {
         lastFrame = frame
         view.frameData = frame
-        view.quads = quads(for: frame.pose)
+        view.sprite = sprite(for: frame.pose)
         view.onFloor = onFloor
         view.status = statusUntil != nil ? statusInfo(now: now) : nil
-        view.needsDisplay = true
+        view.apply(pixelScale: panel.backingScaleFactor)
         panel.place(feet: feet)
     }
 
@@ -204,6 +203,18 @@ final class RobotController {
         let q = VoxelPainter.quads(VoxelRobot.build(pose), scale: 8)
         quadCache[pose] = q
         return q
+    }
+
+    private func sprite(for pose: RobotPose) -> CGImage? {
+        let scale = panel.backingScaleFactor
+        if scale != spriteScale {  // moved to a screen with a different pixel density
+            spriteCache.removeAll()
+            spriteScale = scale
+        }
+        if let img = spriteCache[pose] { return img }
+        guard let img = RobotView.render(quads(for: pose), pixelScale: scale) else { return nil }
+        spriteCache[pose] = img
+        return img
     }
 
     private func hitPath(for pose: RobotPose) -> CGPath {

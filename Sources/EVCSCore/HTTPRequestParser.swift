@@ -2,6 +2,8 @@ import Foundation
 
 public enum HTTPParseResult: Equatable {
     case incomplete
+    /// Headers are in and the client sent `Expect: 100-continue`: answer `100 Continue`, then keep reading.
+    case needsContinue
     case request(method: String, path: String, body: Data)
     case invalid
     case tooLarge
@@ -29,18 +31,20 @@ public enum HTTPRequestParser {
               parts[2].hasPrefix("HTTP/") else { return .invalid }
 
         var length = 0
+        var expectsContinue = false
         for line in lines.dropFirst() {
             guard let colon = line.firstIndex(of: ":") else { continue }
             let name = line[..<colon].trimmingCharacters(in: .whitespaces).lowercased()
-            guard name == "content-length" else { continue }
             let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+            if name == "expect" { expectsContinue = value.lowercased() == "100-continue"; continue }
+            guard name == "content-length" else { continue }
             guard let n = Int(value), n >= 0 else { return .invalid }
             length = n
         }
         if length > maxBody { return .tooLarge }
 
         let bodyStart = end.upperBound
-        guard data.endIndex - bodyStart >= length else { return .incomplete }
+        guard data.endIndex - bodyStart >= length else { return expectsContinue ? .needsContinue : .incomplete }
         let body = Data(data[bodyStart..<(bodyStart + length)])
         return .request(method: String(parts[0]), path: String(parts[1]), body: body)
     }

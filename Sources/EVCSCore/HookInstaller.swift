@@ -59,8 +59,10 @@ public enum HookInstaller {
 
     /// Computes the new contents first (so bad JSON throws before anything is touched),
     /// then backs up the old file and writes the new one atomically.
-    private static func rewrite(_ url: URL, now: Date, _ transform: (Data?) throws -> Data?) throws {
+    private static func rewrite(_ link: URL, now: Date, _ transform: (Data?) throws -> Data?) throws {
         let fm = FileManager.default
+        // Write through a symlinked settings.json (dotfiles setups) instead of replacing the link.
+        let url = link.resolvingSymlinksInPath()
         let old = fm.fileExists(atPath: url.path) ? try Data(contentsOf: url) : nil
         guard let new = try transform(old) else { return }
         if let old {

@@ -141,4 +141,26 @@ import Testing
         try HookInstaller.installFile(at: file, now: Date())
         #expect(HookInstaller.isInstalled(try Data(contentsOf: file)))
     }
+
+    @Test func installThroughSymlinkKeepsLink() throws {
+        let dir = try tempDir()
+        let real = dir.appendingPathComponent("dotfiles/settings.json")
+        try FileManager.default.createDirectory(at: real.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(#"{"theme":"dark"}"#.utf8).write(to: real)
+        let link = dir.appendingPathComponent("settings.json")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: real)
+        try HookInstaller.installFile(at: link, now: Date())
+        let attrs = try FileManager.default.attributesOfItem(atPath: link.path)
+        #expect(attrs[.type] as? FileAttributeType == .typeSymbolicLink)
+        #expect(HookInstaller.isInstalled(try Data(contentsOf: real)))
+    }
+
+    @Test func installKeepsFilePermissions() throws {
+        let file = try tempDir().appendingPathComponent("settings.json")
+        try Data("{}".utf8).write(to: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+        try HookInstaller.installFile(at: file, now: Date())
+        let perms = try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int
+        #expect(perms == 0o600)
+    }
 }
