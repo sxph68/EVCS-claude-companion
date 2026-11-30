@@ -1,6 +1,6 @@
 # EVCS — Emotional Vibe Coding Support
 
-Design doc · 2026-11-30 · Approved look: `.superpowers/brainstorm/11390-1796014719/content/robot-v2.html`
+Design doc · 2026-11-30 · Approved look: `docs/mockups/robot-v2.html`
 
 ## 1. Intent and why
 

@@ -1,3 +1,8 @@
-.superpowers/
+# Build output (recreate with ./build.sh)
 .build/
+.swiftpm/
 EVCS.app/
+
+# macOS and tool clutter
+.DS_Store
+.superpowers/

@@ -24,6 +24,19 @@ No tokens are used. EVCS only listens on `127.0.0.1:47823` for the hook messages
 
 Menu bar robot head → **Remove hooks**, then **Quit EVCS**. A backup of your settings is saved next to `~/.claude/settings.json` every time EVCS changes it.
 
+## What's in this folder
+
+| Path | What it is |
+|---|---|
+| `build.sh` | Builds `EVCS.app` (with its robot-face icon) |
+| `Sources/EVCSCore/` | The logic: hook events, session states, colors, robot voxels, animations, settings installer |
+| `Sources/EVCS/` | The Mac app: menu bar, robot windows, event listener, login item |
+| `Tests/EVCSCoreTests/` | Tests for all of the logic (`swift test`) |
+| `Resources/Info.plist` | App settings (name, menu-bar-only, macOS 15+) |
+| `docs/design.md` | The approved design |
+| `docs/build-plan.md` | The step-by-step build plan |
+| `docs/mockups/robot-v2.html` | The approved robot look — open it in a browser |
+
 ## Logs
 
 Every event EVCS receives is written to `~/Library/Logs/EVCS/events.log` (cleared when it passes 1 MB).

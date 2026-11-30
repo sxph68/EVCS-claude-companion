@@ -8,7 +8,7 @@
 
 **Tech Stack:** Swift 6.2, SwiftPM, AppKit, Core Graphics, Network.framework, Swift Testing (`import Testing`), macOS 15+.
 
-**Spec:** `docs/superpowers/specs/2026-11-30-evcs-design.md`. Visual reference: `.superpowers/brainstorm/11390-1796014719/content/robot-v2.html`. Port its `FACES`, `build()`, `drawRobot()`, `bubble()` and per-state `frame()` faithfully.
+**Spec:** `docs/design.md`. Visual reference: `docs/mockups/robot-v2.html`. Port its `FACES`, `build()`, `drawRobot()`, `bubble()` and per-state `frame()` faithfully.
 
 ## Global Constraints
 
