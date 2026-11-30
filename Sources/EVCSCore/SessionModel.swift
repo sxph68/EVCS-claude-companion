@@ -23,6 +23,15 @@ public enum Mood: Equatable, Sendable {
         return false
     }
 
+    /// Whether a robot the user sent home should come back: yes for new work or a real question,
+    /// no for a finished session resting quietly.
+    public var wakesSentHomeRobot: Bool {
+        switch self {
+        case .idle, .done, .needsYou(.waiting): false
+        default: true
+        }
+    }
+
     /// Plain words for the status bubble.
     public var label: String {
         switch self {

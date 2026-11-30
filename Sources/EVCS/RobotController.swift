@@ -8,6 +8,8 @@ final class RobotController {
     var sessionId: String?
     var body: RGB
     var onClick: (() -> Void)?
+    /// Right-click → "Send home". For the neutral robot this hides the robots instead.
+    var onSendHome: (() -> Void)?
 
     private let panel = RobotPanel()
     private let view = RobotView(frame: NSRect(origin: .zero, size: RobotPanel.size))
@@ -51,6 +53,7 @@ final class RobotController {
         view.onMouseDown = { [weak self] e in self?.mouseDown(e) }
         view.onMouseDragged = { [weak self] e in self?.mouseDragged(e) }
         view.onMouseUp = { [weak self] e in self?.mouseUp(e) }
+        view.onRightClick = { [weak self] e in self?.showMenu(e) }
         panel.place(feet: feet)
         panel.orderFrontRegardless()
     }
@@ -282,6 +285,19 @@ final class RobotController {
         panel.place(feet: feet)
     }
 
+    private func showMenu(_ e: NSEvent) {
+        if case .leaving = motion { return }
+        if case .dragging = motion { return }
+        let menu = NSMenu()
+        let item = NSMenuItem(title: sessionId == nil ? "Hide robots" : "Send home 👋",
+                              action: #selector(MenuTarget.fire), keyEquivalent: "")
+        let target = MenuTarget { [weak self] in self?.onSendHome?() }
+        item.target = target
+        item.representedObject = target  // keep the target alive while the menu is open
+        menu.addItem(item)
+        NSMenu.popUpContextMenu(menu, with: e, for: view)
+    }
+
     private func mouseUp(_ e: NSEvent) {
         let gesture = tracker.up(at: NSEvent.mouseLocation)
         if case .leaving = motion { return }
@@ -298,4 +314,11 @@ final class RobotController {
             }
         }
     }
+}
+
+/// Bridges an NSMenuItem action to a closure.
+private final class MenuTarget: NSObject {
+    private let action: () -> Void
+    init(_ action: @escaping () -> Void) { self.action = action }
+    @objc func fire() { action() }
 }

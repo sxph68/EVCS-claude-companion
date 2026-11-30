@@ -84,8 +84,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let now = Date()
         let update = registry.handle(e, now: now)
         let id = update.sessionId
-        if update.spawned { spawn(id) }
-        guard let robot = robots[id] else { return }
+        let ending = update.reactions.contains(.leave)
+        if update.spawned {
+            spawn(id)
+        } else if robots[id] == nil, !ending, let mood = registry.sessions[id]?.mood, mood.wakesSentHomeRobot {
+            spawn(id)  // a robot that was sent home comes back when its session gets busy again
+        }
+        guard let robot = robots[id] else {
+            if ending { leave(id) }
+            return
+        }
         robot.update(session: registry.sessions[id])
         for r in update.reactions {
             if r == .leave { leave(id) } else { robot.react(r) }
@@ -111,7 +119,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func attach(_ r: RobotController, _ id: String) {
         r.onClick = { [weak self] in self?.robotClicked(id) }
+        r.onSendHome = { [weak self] in self?.sendHome(id) }
         robots[id] = r
+        r.update(session: registry.sessions[id])
+    }
+
+    /// Right-click → Send home: the robot waves and walks off, but its session is remembered.
+    private func sendHome(_ id: String) {
+        guard let robot = robots[id], !leaving.contains(id) else { return }
+        leaving.insert(id)
+        let finish = { [weak self] in
+            guard let self else { return }
+            self.leaving.remove(id)
+            if self.robots[id] === robot { self.robots[id] = nil }
+            robot.close()
+            if self.robots.isEmpty && self.neutral == nil { self.spawnNeutral(dropIn: true) }
+        }
+        if robotsVisible { robot.beginLeaving(completion: finish) } else { finish() }
     }
 
     private func spawnNeutral(dropIn: Bool) {
@@ -119,12 +143,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let r = RobotController(sessionId: nil, body: RGB(hex: SessionRegistry.neutralColor),
                                 startX: screen.minX + screen.width / 3, dropIn: dropIn)
         r.update(session: nil)
+        r.onSendHome = { [weak self] in self?.setRobotsVisible(false) }
         r.setVisible(robotsVisible)
         neutral = r
     }
 
     private func leave(_ id: String) {
-        guard let robot = robots[id], !leaving.contains(id) else { return }
+        guard let robot = robots[id] else {
+            if !leaving.contains(id) { registry.remove(id) }  // already sent home: just forget the session
+            return
+        }
+        guard !leaving.contains(id) else { return }
         leaving.insert(id)
         let finish = { [weak self] in
             guard let self else { return }

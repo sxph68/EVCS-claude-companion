@@ -23,6 +23,7 @@ final class RobotView: NSView {
     var onMouseDown: ((NSEvent) -> Void)?
     var onMouseDragged: ((NSEvent) -> Void)?
     var onMouseUp: ((NSEvent) -> Void)?
+    var onRightClick: ((NSEvent) -> Void)?
 
     private static let bubbleFont = NSFont.systemFont(ofSize: 15, weight: .semibold)
     private static let dark = NSColor(srgbRed: 0x23 / 255.0, green: 0x26 / 255.0, blue: 0x2d / 255.0, alpha: 1)
@@ -66,6 +67,7 @@ final class RobotView: NSView {
     override func mouseDown(with event: NSEvent) { onMouseDown?(event) }
     override func mouseDragged(with event: NSEvent) { onMouseDragged?(event) }
     override func mouseUp(with event: NSEvent) { onMouseUp?(event) }
+    override func rightMouseDown(with event: NSEvent) { onRightClick?(event) }
 
     private static let noAnimations: [String: CAAction] = [
         "position": NSNull(), "bounds": NSNull(), "transform": NSNull(), "contents": NSNull(),

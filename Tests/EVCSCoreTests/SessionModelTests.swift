@@ -240,6 +240,18 @@ import Testing
         #expect(m.mood == .needsYou(.question))
     }
 
+    @Test func sentHomeRobotWakesOnlyForRealActivity() {
+        #expect(Mood.working.wakesSentHomeRobot)
+        #expect(Mood.needsYou(.permission).wakesSentHomeRobot)
+        #expect(Mood.needsYou(.question).wakesSentHomeRobot)
+        #expect(Mood.needsYou(.plan).wakesSentHomeRobot)
+        #expect(Mood.smallFail.wakesSentHomeRobot)
+        #expect(Mood.error.wakesSentHomeRobot)
+        #expect(!Mood.idle.wakesSentHomeRobot)
+        #expect(!Mood.done.wakesSentHomeRobot)
+        #expect(!Mood.needsYou(.waiting).wakesSentHomeRobot)
+    }
+
     @Test func bubblesMatchCopy() {
         #expect(NeedReason.permission.bubble == "✋ Need your OK!")
         #expect(NeedReason.question.bubble == "❓ Question for you!")
