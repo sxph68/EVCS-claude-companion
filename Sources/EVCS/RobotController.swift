@@ -81,6 +81,13 @@ final class RobotController {
         motion = .leaving(direction: dir, completion: completion)
     }
 
+    /// Skips the walk-off animation of a robot that is already leaving.
+    func beginLeavingNow() {
+        guard case .leaving(_, let completion) = motion else { return }
+        motion = .walking
+        completion()
+    }
+
     func setVisible(_ v: Bool) {
         visible = v
         if v { panel.orderFrontRegardless() } else { panel.orderOut(nil) }

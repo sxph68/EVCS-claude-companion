@@ -219,6 +219,27 @@ import Testing
         #expect(m.mood == .needsYou(.permission))
     }
 
+    @Test func questionPermissionRequestStaysQuestion() {
+        var m = model()
+        _ = m.apply(ev("PreToolUse", tool: "AskUserQuestion"), now: t0)
+        _ = m.apply(ev("PermissionRequest", tool: "AskUserQuestion"), now: t0)
+        #expect(m.mood == .needsYou(.question))
+    }
+
+    @Test func planPermissionRequestStaysPlan() {
+        var m = model()
+        _ = m.apply(ev("PreToolUse", tool: "ExitPlanMode"), now: t0)
+        _ = m.apply(ev("PermissionRequest", tool: "ExitPlanMode"), now: t0)
+        #expect(m.mood == .needsYou(.plan))
+    }
+
+    @Test func permissionNotificationKeepsQuestion() {
+        var m = model()
+        _ = m.apply(ev("PreToolUse", tool: "AskUserQuestion"), now: t0)
+        _ = m.apply(ev("Notification", type: "permission_prompt", message: "Claude needs your permission"), now: t0)
+        #expect(m.mood == .needsYou(.question))
+    }
+
     @Test func bubblesMatchCopy() {
         #expect(NeedReason.permission.bubble == "✋ Need your OK!")
         #expect(NeedReason.question.bubble == "❓ Question for you!")

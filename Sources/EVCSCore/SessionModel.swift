@@ -96,11 +96,17 @@ public struct SessionModel: Equatable, Sendable {
                 reactions = [.toolBubble(emoji)]
             }
         case "PermissionRequest":
-            raise(.permission, by: e.toolName, now)
+            // Claude also asks "permission" to show a question or a plan; keep the friendlier reason.
+            switch tool {
+            case "AskUserQuestion": raise(.question, by: tool, now)
+            case "ExitPlanMode": raise(.plan, by: tool, now)
+            default: raise(.permission, by: e.toolName, now)
+            }
         case "Notification":
             let message = e.message?.lowercased() ?? ""
             if e.notificationType == "permission_prompt" {
-                if mood != .needsYou(.permission) { raise(.permission, by: raisedBy, now) }
+                // Upgrades a plain "waiting" to a permission ask, but never replaces a question or plan.
+                if !mood.isNeedsYou || mood == .needsYou(.waiting) { raise(.permission, by: raisedBy, now) }
             } else if e.notificationType == "idle_prompt" || message.contains("waiting for your input") {
                 rest = true
                 if !mood.isNeedsYou { raise(.waiting, by: nil, now) }
