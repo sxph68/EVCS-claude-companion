@@ -56,6 +56,17 @@ import Testing
         #expect(r.sessions["a"] != nil)
     }
 
+    @Test func endOfUnknownSessionSpawnsNothing() {
+        var r = SessionRegistry()
+        let u = r.handle(ev("ghost", "SessionEnd"), now: t0)
+        #expect(u == RegistryUpdate(sessionId: "ghost", spawned: false, reactions: []))
+        #expect(r.sessions["ghost"] == nil)
+        #expect(r.colors["ghost"] == nil)
+        // The next new session still gets the first color.
+        _ = r.handle(ev("a"), now: t0)
+        #expect(r.colors["a"] == SessionRegistry.palette[0])
+    }
+
     @Test func sweepReturnsOnlyStale() {
         var r = SessionRegistry()
         _ = r.handle(ev("old"), now: t0)

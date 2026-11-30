@@ -31,6 +31,10 @@ public struct SessionRegistry: Sendable {
             sessions[id] = session
             return RegistryUpdate(sessionId: id, spawned: false, reactions: reactions)
         }
+        // A session we never saw is ending (e.g. EVCS restarted mid-session): no robot just to wave goodbye.
+        if e.hookEventName == "SessionEnd" {
+            return RegistryUpdate(sessionId: id, spawned: false, reactions: [])
+        }
         var session = SessionModel(id: id, project: e.projectName, now: now)
         var reactions: [Reaction] = []
         if e.hookEventName != "SessionStart" { reactions = session.apply(e, now: now) }

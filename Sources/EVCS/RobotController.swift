@@ -143,6 +143,9 @@ final class RobotController {
         case .leaving(let dir, let exitX, let completion):
             frame = Choreography.leaveFrame(t: t, body: body)
             feet.x += frame.walkSpeed * dt * dir
+            // A robot told to leave mid-air (falling or dragged) drops to the floor as it walks off.
+            let floorY = Floor.clamp(feet: feet, screens: screens).y
+            if feet.y > floorY { feet.y = max(floorY, feet.y - 1800 * dt) }
             if dir < 0 ? feet.x <= exitX : feet.x >= exitX {
                 panel.place(feet: feet)
                 motion = .walking
