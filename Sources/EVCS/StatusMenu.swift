@@ -12,6 +12,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         var removeHooks: () -> Void
         var sessionNeedingYou: () -> String?
         var goToSession: () -> Void
+        var openAtLogin: () -> Bool
+        var setOpenAtLogin: (Bool) -> Void
     }
 
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -45,6 +47,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         }
         menu.addItem(entry(actions.robotsVisible() ? "Hide robots" : "Show robots", #selector(toggleRobots)))
         menu.addItem(entry(actions.hooksInstalled() ? "Remove hooks" : "Install hooks", #selector(toggleHooks)))
+        let login = entry("Open at Login", #selector(toggleLogin))
+        login.state = actions.openAtLogin() ? .on : .off
+        menu.addItem(login)
         menu.addItem(.separator())
         menu.addItem(entry("Quit EVCS", #selector(quit), key: "q"))
     }
@@ -60,6 +65,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     @objc private func toggleHooks() {
         if actions.hooksInstalled() { actions.removeHooks() } else { actions.installHooks() }
     }
+    @objc private func toggleLogin() { actions.setOpenAtLogin(!actions.openAtLogin()) }
     @objc private func quit() { NSApp.terminate(nil) }
 
     /// An 18 pt template image of the robot's head, drawn with the same voxels as the robots.

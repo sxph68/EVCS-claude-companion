@@ -45,7 +45,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             sessionNeedingYou: { [unowned self] in registry.firstNeedingYou },
             goToSession: { [unowned self] in
                 if let id = registry.firstNeedingYou { jump(to: id) }
+            },
+            openAtLogin: { LoginItem.isEnabled },
+            setOpenAtLogin: { [unowned self] on in
+                do { try LoginItem.set(on) } catch {
+                    alert("Couldn't change Open at Login", "\(error.localizedDescription)\n\nYou can also set it in System Settings → General → Login Items.")
+                }
             }))
+        LoginItem.applyPreference()
 
         spawnNeutral(dropIn: true)
         startFrameTimer()

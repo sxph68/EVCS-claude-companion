@@ -9,6 +9,8 @@ It wanders your desktop and acts out what that session is doing, so you don't ha
 2. Double-click **EVCS.app**.
 3. Click **Install hooks** when it asks.
 
+EVCS starts by itself when you log in (turn this off with **Open at Login** in its menu).
+
 Start a Claude Code session and a robot drops in. Each session gets its own color.
 
 - **Working:** the robot hustles around with the current tool's emoji.
