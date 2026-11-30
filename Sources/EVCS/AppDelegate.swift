@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var blinkTimer: Timer?
     private var lastStep = Date()
     private var robotsVisible = true
+    private let bleeper = BleepPlayer()
 
     private let settingsURL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent(".claude/settings.json")
@@ -82,8 +83,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func handle(_ e: HookEvent) {
         EventLog.append(e)
         let now = Date()
+        let before = registry.sessions[e.sessionId]?.mood
         let update = registry.handle(e, now: now)
         let id = update.sessionId
+        if let mood = registry.sessions[id]?.mood, let bleep = Bleep.forChange(from: before, to: mood) {
+            bleeper.play(bleep)
+        }
         let ending = update.reactions.contains(.leave)
         if update.spawned {
             spawn(id)
