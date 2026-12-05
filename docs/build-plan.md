@@ -46,7 +46,7 @@
   - `public struct HookEvent: Decodable, Equatable, Sendable { public let sessionId: String; public let cwd: String?; public let hookEventName: String; public let toolName: String?; public let toolInput: [String: JSONValue]?; public let notificationType: String?; public let message: String?; public var projectName: String; public static func decode(_ data: Data) throws -> HookEvent; public init(sessionId:cwd:hookEventName:toolName:toolInput:notificationType:message:) }`
   - Snake-case keys: `session_id`, `cwd`, `hook_event_name`, `tool_name`, `tool_input`, `notification_type`, `message`. Unknown keys are ignored.
 
-- [ ] **Step 1:** `git init` in `/Volumes/1TB/Claude/EVCS` (`.gitignore` already exists). Write `Package.swift`: tools 6.0, platform `.macOS(.v15)`, library target `EVCSCore`, executable target `EVCS` depending on it, test target `EVCSCoreTests`.
+- [ ] **Step 1:** `git init` in the project folder (`.gitignore` already exists). Write `Package.swift`: tools 6.0, platform `.macOS(.v15)`, library target `EVCSCore`, executable target `EVCS` depending on it, test target `EVCSCoreTests`.
 - [ ] **Step 2: Write failing tests** in `HookEventTests.swift`:
   - `decodesPreToolUse`: JSON `{"session_id":"abc","cwd":"/Users/x/proj/EVCS","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"npm test"},"transcript_path":"/t"}` decodes `toolName == "Bash"`, `toolInput?["command"]?.stringValue == "npm test"`, `projectName == "EVCS"`.
   - `missingCwdGivesClaude`: no `cwd`, so `projectName == "Claude"`.
